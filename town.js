@@ -6,13 +6,15 @@ const ctx = canvas.getContext("2d");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const key = "snow-town-pixel-v1";
 const backdrops = new Map();
-const recruits = ["egg", "little", "rabbit", "girl"];
+const originalRecruits = ["egg", "little", "rabbit", "girl"];
+const recruits = [...originalRecruits,...newRecruits];
 const supplies = { cookie1:"姜饼", cookie2:"姜饼", scarf:"围巾", carrot:"胡萝卜", plan:"图纸" };
 const collectables = Object.keys(supplies);
 const gingerbread = ["cookie1", "cookie2"];
 const questMarkers = {
   tree:"lit", tunnel:"bell", stones:"lights", socket:"socket",
-  westSnow:"star", northSnow:"star", eastSnow:"star"
+  westSnow:"star", northSnow:"star", eastSnow:"star", warehouse:"cargo",
+  wishPost:"wishStamp", dial:"newYear"
 };
 const questItems = [
   { id:"bell", name:"金铃", scene:"姜饼屋", partner:"egg", note:"请奶蛋钻进送货矮洞" },
@@ -20,7 +22,7 @@ const questItems = [
   { id:"star", name:"树顶星", scene:"积雪松林", partner:"rabbit", note:"请奶兔听辨雪堆" },
   { id:"socket", name:"星灯修复", scene:"邮局工坊", partner:"girl", note:"和豆奶回广场修星灯" }
 ];
-const knownFlags = new Set([...collectables, ...recruits, ...questItems.map(item=>item.id),"heard","lit"]);
+const knownFlags = new Set([...collectables,...recruits,...questItems.map(item=>item.id),...festivalFlags,"heard","lit"]);
 const dirs = { left:[-1,0], up:[0,-1], down:[0,1], right:[1,0] };
 const keyDirs = { ArrowLeft:"left", a:"left", ArrowUp:"up", w:"up", ArrowDown:"down", s:"down", ArrowRight:"right", d:"right" };
 
@@ -81,7 +83,7 @@ function restore() {
     const data=JSON.parse(localStorage.getItem(key));
     if(!data||!Array.isArray(data.flags)) return;
     flag=new Set(data.flags.filter(item=>knownFlags.has(item)));
-    if(Object.hasOwn(MAPS,data.scene)){
+    if(Object.hasOwn(MAPS,data.scene)&&(!["market","tower"].includes(data.scene)||flag.has("lit"))){
       scene=data.scene;
       if(standable(data.pos)&&!portalAt(data.pos)) pos=data.pos;
       else pos=defaultPos(scene);
@@ -93,7 +95,7 @@ function restore() {
 }
 
 function defaultPos(id) {
-  const spawn={plaza:[11,10],lodge:[22,8],creek:[1,8],woods:[14,14],post:[11,1]};
+  const spawn={plaza:[11,10],lodge:[22,8],creek:[1,8],woods:[14,14],post:[11,1],market:[1,12],tower:[1,8]};
   const [x,y]=spawn[id];
   return {x,y};
 }
@@ -115,11 +117,12 @@ function gingerbreadProgress() {
 
 function updatePanel() {
   $("location").textContent=MAPS[scene].name;
-  $("exits").textContent=MAPS[scene].exits;
+  $("exits").textContent=scene==="plaza"&&flag.has("lit")?"右下 · 元旦市集":MAPS[scene].exits;
   const complete=questItems.filter(item=>flag.has(item.id)).length;
   $("progress").textContent=`${complete} / 4`;
-  $("party-count").textContent=`${recruits.filter(id=>flag.has(id)).length} / 4`;
-  $("lead").textContent=flag.has("lit")?"雪镇的星灯亮了。":complete===4?"回到广场，与圣诞树互动。":"找到伙伴，帮他们解决眼前的小麻烦。";
+  const roster=flag.has("lit")?recruits:originalRecruits;
+  $("party-count").textContent=`${roster.filter(id=>flag.has(id)).length} / ${roster.length}`;
+  $("lead").textContent=flag.has("lit")?"星灯亮了。沿着广场右下方的灯笼，去元旦市集。":complete===4?"回到广场，与圣诞树互动。":"找到伙伴，帮他们解决眼前的小麻烦。";
   $("quests").replaceChildren(...questItems.map(item=>{
     const done=flag.has(item.id);
     const li=document.createElement("li");
@@ -136,7 +139,7 @@ function updatePanel() {
     li.append(statusIcon(item.id),copy);
     return li;
   }));
-  $("party").replaceChildren(...recruits.map(id=>{
+  $("party").replaceChildren(...roster.map(id=>{
     const has=flag.has(id);
     const li=document.createElement("li");
     const copy=document.createElement("div");
@@ -154,11 +157,12 @@ function updatePanel() {
     li.append(statusIcon(id.startsWith("cookie")?"cookie":id),supplies[id]);
     return li;
   }));
+  updateFestival();
   updateInteract();
 }
 
 function visible(obj) {
-  return !(collectables.includes(obj.id)||recruits.includes(obj.id))||!flag.has(obj.id);
+  return festivalObjectVisible(obj.id)&&(!(collectables.includes(obj.id)||recruits.includes(obj.id))||!flag.has(obj.id));
 }
 
 function hasQuestMarker(obj) {
@@ -176,8 +180,12 @@ function distance(a,b) {
   return Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
 }
 
+function portalAvailable(portal) {
+  return !portal.after||flag.has(portal.after);
+}
+
 function portalAt(tile) {
-  return MAPS[scene].portals.find(portal=>same(tile,portal));
+  return MAPS[scene].portals.find(portal=>same(tile,portal)&&portalAvailable(portal));
 }
 
 function standable(tile) {
@@ -299,7 +307,7 @@ function earn(id,message) {
   save();
   updatePanel();
   say(typeof message==="function"?message():message);
-  if(id!=="lit")chime([587.33,739.99,880]);
+  if(id!=="lit"&&id!=="newYear")chime([587.33,739.99,880]);
 }
 
 function meet(id,needs,ask,thanks) {
@@ -374,13 +382,20 @@ function interact(obj) {
       }
       break;
     case "tree":
-      if(flag.has("lit"))dialogue([["frog","圣诞快乐！今晚整个雪镇都有暖光陪着。"]]);
+      if(flag.has("wishStamp")){
+        const wish=wishCards.find(card=>flag.has(card.id));
+        const greeting=flag.has("newYear")?"这张卡从圣诞树上带进了新一年。":"卡片已经挂好了，等零点钟声把心愿带进新一年。";
+        dialogue([["sheep",`${greeting}「${wish?.text??"新年快乐"}」`]]);
+      }
+      else if(flag.has("lit"))dialogue([["frog","星灯亮了。顺着广场右下角的灯笼去元旦市集吧，大家还在准备新年钟声。"]]);
       else if(questItems.every(item=>flag.has(item.id))){
-        earn("lit","雪镇的星灯亮了！");
+        earn("lit","雪镇的星灯亮了！元旦市集开放。");
         chime([523.25,659.25,783.99,1046.5,1318.51]);
-        dialogue([["girl","星灯稳稳亮着了。谢谢大家帮我把这场平安夜接回来。"],["frog","今年的礼物，是我们一起点亮的这棵树。圣诞快乐！"]]);
+        dialogue([["girl","星灯稳稳亮着了。谢谢大家帮我把这场平安夜接回来。"],["frog","圣诞快乐！等一下，广场右下角的灯笼亮了。走，一起去元旦市集。"]]);
       } else dialogue([["frog","树上少了金铃、灯串和树顶星，星灯盒也坏了。沿着四条雪路，去请镇上的伙伴帮忙吧。"]]);
       break;
+    default:
+      interactFestival(obj);
   }
 }
 
@@ -428,7 +443,8 @@ function draw(now) {
     backdrops.set(scene,background);
   }
   ctx.drawImage(backdrops.get(scene),0,0);
-  MAPS[scene].portals.forEach(portal=>portalMark(portal,t));
+  if(flag.has("lit")) Art.festival(ctx,scene,t,flag.has("newYear")&&["plaza","tower"].includes(scene));
+  MAPS[scene].portals.filter(portalAvailable).forEach(portal=>portalMark(portal,t));
   const layers=[];
   const nearby=closest();
   for(const obj of MAPS[scene].objects){
@@ -437,15 +453,15 @@ function draw(now) {
     const y=obj.y*TILE+11;
     layers.push({y,draw:()=> {
       if(obj.id==="tree")Art.christmas(ctx,x,y,flag,t);
-      else Art.object(ctx,obj.art,x,y,obj.id==="socket"&&flag.has("socket"));
+      else Art.object(ctx,obj.art,x,y,obj.id==="socket"&&flag.has("socket")||obj.id==="dial"&&flag.has("newYear"));
     }});
   }
   if(scene==="creek"&&!flag.has("lights"))Art.object(ctx,"lights",260,136);
   const groupScene=scene==="plaza"&&(!active||flag.has("lit")&&distance(pos,{x:11,y:5})<=2);
   const groupPositions=active
-    ? [{x:8.1,y:6.2},{x:13.1,y:6.2},{x:9.3,y:7.1},{x:12.3,y:7.1}]
+    ? [{x:8.1,y:6.2},{x:13.1,y:6.2},{x:9.3,y:7.1},{x:12.3,y:7.1},{x:7.1,y:7.8},{x:14.3,y:7.8},{x:10.3,y:8.4},{x:13.2,y:8.6}]
     : [{x:16.5,y:9.5},{x:20.2,y:10.8},{x:18.6,y:8.8},{x:18.1,y:11.2}];
-  recruits.filter(id=>!active&&groupScene||flag.has(id)).forEach((id,index)=>{
+  recruits.filter(id=>!active&&groupScene&&originalRecruits.includes(id)||flag.has(id)).forEach((id,index)=>{
     if(effect?.actor===id)return;
     const tile=groupScene?groupPositions[index]:trail[(index+1)*2-1];
     if(tile&&!same(tile,pos)){
@@ -505,7 +521,7 @@ function frame(now) {
 
 canvas.tabIndex=0;
 canvas.addEventListener("click",event=>{
-  if(!active||storyQueue.length) return;
+  if(!active||storyQueue.length||$("dialog").open) return;
   const rect=canvas.getBoundingClientRect();
   const px=(event.clientX-rect.left)/rect.width*canvas.width;
   const py=(event.clientY-rect.top)/rect.height*canvas.height;
@@ -582,13 +598,14 @@ function openDialog(title,body){
   $("dialog-content").innerHTML=body;
   $("dialog").showModal();
 }
-$("help").addEventListener("click",()=>openDialog("雪镇怎么走",`<ol><li>点雪路移动，点角色或物件会走过去互动。也可以用方向键或 WASD，靠近后按 E。</li><li>踏上地图边缘亮着的箭头，进入另一片街区。手机也可以按住屏幕下方的方向键移动。</li><li>先帮伙伴找到他们丢的东西，再在需要的位置和物件互动，伙伴会使用自己的技能。</li><li>找回三件挂饰，修好星灯盒，回到广场和树互动。</li></ol>`));
+$("help").addEventListener("click",()=>openDialog("雪镇怎么走",`<ol><li>点雪路移动，点角色或物件会走过去互动。也可以用方向键或 WASD，靠近后按 E。</li><li>踏上地图边缘亮着的箭头，进入另一片街区。手机也可以按住屏幕下方的方向键移动。</li><li>找回三件挂饰，修好星灯盒，回到广场和树互动。亮灯后，从广场右下角进入元旦市集。</li><li>在市集追脚印、推礼箱、寄心愿卡，最后去钟楼和伙伴一起倒数。</li></ol>`));
 $("close").addEventListener("click",()=>$("dialog").close());
 $("reset").addEventListener("click",()=>{
   openDialog("重新开始？",`<p>伙伴和挂饰会回到原来的位置，这一轮进度会清空。</p><button class="action" id="confirm-reset">重新开始游戏</button>`);
   $("confirm-reset").addEventListener("click",()=>{
     $("dialog").close();
     flag.clear();
+    resetCrates();
     scene="plaza";
     pos=defaultPos(scene);
     route=[];

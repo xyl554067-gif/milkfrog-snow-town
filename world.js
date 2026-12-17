@@ -8,7 +8,11 @@ const PEOPLE = {
   egg: { name: "奶蛋", skill: "钻矮洞" },
   little: { name: "小奶蛙", skill: "跳冰石" },
   rabbit: { name: "奶兔", skill: "听雪声" },
-  girl: { name: "豆奶", skill: "修星灯" }
+  girl: { name: "豆奶", skill: "修星灯" },
+  dog: { name: "奶狗", skill: "追脚印" },
+  cow: { name: "奶牛", skill: "推礼箱" },
+  sheep: { name: "奶羊", skill: "织心愿挂绳" },
+  hen: { name: "奶鸡", skill: "校钟声" }
 };
 const MAPS = {
   plaza: {
@@ -17,10 +21,11 @@ const MAPS = {
       { x: 0, y: 8, to: "lodge", spawn: [22, 8], sign: "姜饼屋" },
       { x: 23, y: 8, to: "creek", spawn: [1, 8], sign: "结冰小溪" },
       { x: 14, y: 0, to: "woods", spawn: [14, 14], sign: "积雪松林" },
-      { x: 11, y: 15, to: "post", spawn: [11, 1], sign: "邮局工坊" }
+      { x: 11, y: 15, to: "post", spawn: [11, 1], sign: "邮局工坊" },
+      { x: 23, y: 12, to: "market", spawn: [1, 12], sign: "元旦市集", after: "lit" }
     ],
     blocked: [[9, 3, 5, 2], [2, 2, 1, 2], [21, 2, 1, 3], [4, 12, 1, 2], [19, 12, 1, 2]],
-    path: (x,y) => y === 8 || y === 9 || (x >= 13 && x <= 14 && y <= 9) || (x >= 10 && x <= 12 && y >= 6),
+    path: (x,y) => y === 8 || y === 9 || (x >= 13 && x <= 14 && y <= 9) || (x >= 10 && x <= 12 && y >= 6) || (x >= 12 && y === 12),
     objects: [
       { id:"tree", x:11, y:5, art:"tree", label:"查看圣诞树" },
       { id:"socket", x:15, y:6, art:"socket", label:"查看星灯盒" }
@@ -71,6 +76,35 @@ const MAPS = {
       { id:"plan", x:5, y:8, art:"plan", label:"拾起星灯图纸" },
       { id:"girl", x:13, y:9, art:"girl", label:"和豆奶说话" }
     ]
+  },
+  market: {
+    name:"元旦市集", exits:"西下 · 雪镇广场　东 · 跨年钟楼",
+    portals:[
+      {x:0,y:12,to:"plaza",spawn:[22,12],sign:"雪镇广场"},
+      {x:23,y:8,to:"tower",spawn:[1,8],sign:"跨年钟楼"}
+    ],
+    blocked:[[3,2,4,2],[10,2,4,2],[17,2,4,2],[2,14,1,1],[21,13,1,1]],
+    path:(x,y)=>y===8||y===9||y===12&&x<=14||x===14&&y>=8&&y<=12,
+    objects:[
+      {id:"dog",x:5,y:5,art:"dog",label:"和奶狗说话"},
+      {id:"scent1",x:8,y:5,art:"paw",label:"查看第一串脚印"},
+      {id:"scent2",x:15,y:4,art:"paw",label:"查看第二串脚印"},
+      {id:"scent3",x:18,y:10,art:"paw",label:"查看第三串脚印"},
+      {id:"cow",x:8,y:11,art:"cow",label:"和奶牛说话"},
+      {id:"warehouse",x:13,y:11,art:"crate",label:"整理礼箱"},
+      {id:"sheep",x:17,y:13,art:"sheep",label:"和奶羊说话"},
+      {id:"wishPost",x:19,y:13,art:"wish",label:"寄元旦心愿卡"}
+    ]
+  },
+  tower: {
+    name:"跨年钟楼", exits:"西 · 元旦市集",
+    portals:[{x:0,y:8,to:"market",spawn:[22,8],sign:"元旦市集"}],
+    blocked:[[10,2,5,4],[3,3,1,2],[20,3,1,2],[4,13,1,1],[19,13,1,1]],
+    path:(x,y)=>y===8||y===9||x>=11&&x<=13&&y>=6,
+    objects:[
+      {id:"hen",x:9,y:9,art:"hen",label:"和奶鸡说话"},
+      {id:"dial",x:12,y:6,art:"clock",label:"校准跨年钟"}
+    ]
   }
 };
 
@@ -112,6 +146,47 @@ const Art = (() => {
     y-=bob;
     box(c,x-7,y-1+bob,15,2,"#32405345");
     const gold=colors.gold, shade=colors.shade, belly=colors.cream;
+    if(id==="dog"){
+      rows(c,x,y-15,[7,11,13,13,13,15,15,15,15,15,15,13,13,11],shade);
+      rows(c,x-1,y-15,[5,9,11,11,11,13,13,13,13,13,11,11,9],gold);
+      box(c,x-8,y-14,3,7,"#90633e"); box(c,x+6,y-14,3,7,"#90633e");
+      box(c,x+7,y-4,4,2,shade); box(c,x+10,y-7,3,4,shade); box(c,x+9,y-8,3,2,gold);
+      box(c,x-5,y-3,3,3,gold); box(c,x+3,y-3,3,3,shade);
+      face(c,x,y-12,3);
+      box(c,x-3,y-6,6,2,"#61423c"); box(c,x-2,y-5,4,1,"#8a463e");
+      return;
+    }
+    if(id==="cow"){
+      box(c,x-7,y-21,2,5,belly); box(c,x+6,y-21,2,5,belly);
+      box(c,x-10,y-16,5,3,shade); box(c,x+6,y-16,5,3,shade);
+      rows(c,x,y-18,[5,9,13,13,15,15,15,17,17,17,19,19,19,17,15,13],shade);
+      rows(c,x-1,y-17,[5,9,11,11,13,13,13,15,15,15,17,17,15,13,11],gold);
+      box(c,x-6,y-3,4,3,"#715445"); box(c,x+3,y-3,4,3,"#715445");
+      face(c,x,y-14,4);
+      box(c,x-5,y-10,11,4,belly); box(c,x-3,y-9,2,1,"#9a693d"); box(c,x+2,y-9,2,1,"#9a693d");
+      box(c,x-1,y-5,3,2,"#ba4d58");
+      return;
+    }
+    if(id==="sheep"){
+      rows(c,x+3,y-14,[8,12,14,16,16,17,17,17,17,16,14,13],shade);
+      rows(c,x+2,y-13,[8,11,13,14,15,15,15,15,14,12],gold);
+      box(c,x-9,y-18,3,4,belly); box(c,x,y-18,3,4,belly);
+      box(c,x-12,y-15,5,3,shade); box(c,x+1,y-15,5,3,shade);
+      rows(c,x-4,y-16,[6,10,12,12,12,12,10,10,8],gold);
+      face(c,x-4,y-13,3);
+      box(c,x-7,y-6,4,5,gold); box(c,x,y-6,4,5,shade);
+      box(c,x-8,y-3,5,3,"#98774c"); box(c,x,y-3,5,3,"#806248");
+      return;
+    }
+    if(id==="hen"){
+      box(c,x-10,y-13,3,10,shade); box(c,x-8,y-15,3,11,gold); box(c,x-7,y-11,3,9,"#e2a439");
+      rows(c,x,y-17,[5,7,9,9,9,11,13,15,15,15,15,13,11,9],shade);
+      rows(c,x,y-16,[5,7,7,7,9,11,13,13,13,13,11,9,7],gold);
+      box(c,x-4,y-20,2,4,"#a83e4e"); box(c,x-1,y-22,2,6,"#c65558"); box(c,x+1,y-20,2,4,"#b84550");
+      box(c,x+1,y-14,3,3,colors.eye); box(c,x+2,y-14,2,2,ink); box(c,x+5,y-11,4,2,"#c28037");
+      box(c,x-3,y-4,3,4,"#b67538"); box(c,x+2,y-4,3,4,"#b67538");
+      return;
+    }
     if(id==="egg"){
       rows(c,x,y-17,[5,9,11,13,13,15,15,17,17,17,17,17,17,15,15,13,9],shade);
       rows(c,x-1,y-16,[5,9,11,11,13,13,15,15,15,15,15,15,13,11,7],gold);
@@ -164,6 +239,11 @@ const Art = (() => {
   }
   function object(c,id,x,y,t=0){
     if(PEOPLE[id]){person(c,id,x,y+4);return;}
+    if(id==="paw"){box(c,x-4,y-4,8,5,"#51697f");box(c,x-6,y-8,3,3,"#51697f");box(c,x-1,y-9,3,3,"#51697f");box(c,x+4,y-8,3,3,"#51697f");return;}
+    if(id==="crate"){present(c,x,y,"#a74c57");return;}
+    if(id==="wish"){box(c,x-7,y-13,14,15,"#9e3f54");box(c,x-8,y-15,16,3,"#e08178");box(c,x-4,y-9,8,2,"#352b44");box(c,x-3,y-5,6,4,"#ffdda7");return;}
+    if(id==="clock"){box(c,x-7,y-10,14,13,"#624862");box(c,x-5,y-9,10,9,t?"#ffdc8b":"#dbaf83");box(c,x,y-8,1,4,"#5b3a4e");box(c,x,y-5,3,1,"#5b3a4e");return;}
+    if(id==="mallet"){box(c,x-2,y-7,3,13,"#9b7149");box(c,x-8,y-9,15,5,"#c68c56");box(c,x-7,y-9,3,5,"#ffda8a");return;}
     if(id==="cookie"){rows(c,x,y-7,[5,7,9,9,9,7,5],"#b97250");box(c,x-2,y-5,2,2,"#ffe6b4");box(c,x+1,y-3,2,2,"#694755");return;}
     if(id==="scarf"){box(c,x-7,y-5,13,4,colors.red);box(c,x+2,y-5,4,7,colors.red);box(c,x-6,y-5,2,4,colors.pink);box(c,x+3,y-1,3,2,"#ffd291");return;}
     if(id==="carrot"){rows(c,x,y-5,[9,9,7,5,3,1],"#e78b50");box(c,x-1,y-9,3,4,"#588d68");return;}
@@ -250,19 +330,69 @@ const Art = (() => {
     box(c,x+1,y-12,4,1,"#e18d64");
     box(c,x-2,y-14,1,1,"#576279");
   }
+  function lantern(c,x,y){
+    box(c,x-1,y-16,2,6,"#a56572");
+    rows(c,x,y-11,[8,10,12,14,14,14,14,12,10,8],"#a63e55");
+    rows(c,x,y-10,[6,8,10,10,10,10,8,6],"#d76562");
+    box(c,x-1,y-9,2,7,"#ffbf78");
+    box(c,x-5,y-1,10,2,"#e2a766");box(c,x-1,y+1,2,4,"#b95053");
+  }
+  function awning(c,x,y){
+    box(c,x+3,y+12,60,14,"#69495d");
+    box(c,x,y+10,66,5,"#95727b");
+    box(c,x+1,y-3,64,4,"#e4e6ed");
+    for(let i=0;i<8;i++)box(c,x+i*8+1,y,8,10,i%2?"#ffe1b1":"#b83f54");
+    lantern(c,x+5,y+20);lantern(c,x+60,y+20);
+    present(c,x+30,y+12,"#b34c61");
+  }
+  function tower(c,x,y){
+    box(c,x-30,y+17,60,76,"#7b687e");
+    for(let i=20;i<89;i+=8)box(c,x-29,y+i,58,2,"#907889");
+    for(let i=0;i<8;i++){
+      box(c,x-i*4-3,y+i*3,7+i*8,4,i%2?"#7e405b":"#924860");
+      box(c,x-i*4-2,y+i*3,5,2,"#eedce1");
+    }
+    rows(c,x,y+26,[10,16,20,22,24,26,26,28,28,28,28,28,28,28,28,28,26,26,24,22,20,16,10],"#45354e");
+    rows(c,x,y+28,[10,16,20,22,24,24,24,24,24,24,24,24,24,22,20,16,10],"#f3c983");
+    box(c,x-1,y+29,2,9,"#5b3a4e");box(c,x-1,y+36,8,2,"#5b3a4e");
+    box(c,x-9,y+64,18,28,"#45354e");
+    lantern(c,x-20,y+72);lantern(c,x+20,y+72);
+  }
+  function festival(c,map,t,celebrating){
+    if(map==="plaza"){lantern(c,337,190);lantern(c,360,190);}
+    if(map==="market"||map==="tower"){
+      const y=map==="market"?111:117;
+      for(let i=0;i<6;i++)lantern(c,26+i*66,y+(i%2)*5);
+    }
+    if(!celebrating) return;
+    for(let i=0;i<4;i++){
+      const phase=t?((t/950+i/4)%1):.55;
+      const spread=7+phase*23;
+      const x=45+i*96,y=40+(i%2)*24;
+      const color=["#ffdb79","#f07b7a","#8be7c8","#ffb97c"][i];
+      for(let j=0;j<12;j++){
+        const angle=j*Math.PI/6;
+        box(c,x+Math.cos(angle)*spread,y+Math.sin(angle)*spread,2,2,color);
+      }
+    }
+  }
   const decorations={
     plaza:{ bushes:[[3,5],[5,4],[19,4],[20,6],[5,11],[18,12],[21,12],[3,14]], fences:[[1,6],[19,11]], snow:[4,10] },
     lodge:{ bushes:[[2,6],[10,5],[11,5],[13,3],[14,11],[20,11],[21,5],[5,14]], fences:[[8,6],[16,12],[1,10]], snow:[17,11] },
     creek:{ bushes:[[2,5],[6,5],[8,12],[9,13],[18,5],[17,11],[20,10],[2,14]], fences:[[4,4],[17,6]], snow:[4,10] },
     woods:{ bushes:[[3,4],[6,6],[6,12],[12,10],[19,5],[20,10],[19,13],[4,13]], fences:[[17,12]], snow:[10,10] },
-    post:{ bushes:[[4,4],[8,5],[7,12],[15,12],[19,12],[20,3],[3,11],[7,3]], fences:[[5,6],[16,10]], snow:[8,10] }
+    post:{ bushes:[[4,4],[8,5],[7,12],[15,12],[19,12],[20,3],[3,11],[7,3]], fences:[[5,6],[16,10]], snow:[8,10] },
+    market:{ bushes:[[3,7],[10,6],[18,6],[22,5],[5,13]], fences:[[2,10],[16,12]], snow:[3,6] },
+    tower:{ bushes:[[3,7],[7,3],[17,4],[21,5],[6,13]], fences:[[6,12],[15,12]], snow:[20,11] }
   };
   const schedules={
     plaza:[[2,3],[21,4],[4,13],[19,13],[22,14],[1,12]],
     lodge:[[1,3],[16,3],[3,14],[21,13],[22,2]],
     creek:[[3,3],[8,3],[3,14],[20,4],[20,13],[23,14]],
     woods:[[2,3],[7,3],[16,3],[21,4],[2,11],[22,12],[8,13],[22,6],[1,13]],
-    post:[[3,5],[6,12],[21,12],[2,13],[22,2]]
+    post:[[3,5],[6,12],[21,12],[2,13],[22,2]],
+    market:[[1,3],[22,3],[2,14],[21,13]],
+    tower:[[3,4],[20,4],[4,13],[19,13],[22,2],[2,1]]
   };
   function ground(c,map){
     const world=MAPS[map];
@@ -291,8 +421,10 @@ const Art = (() => {
     snowman(c,decor.snow[0]*16+8,decor.snow[1]*16+12);
     if(map==="lodge")cabin(c,45,27,112,false);
     if(map==="post")cabin(c,216,67,122,true);
+    if(map==="market"){awning(c,49,36);awning(c,161,36);awning(c,273,36);}
+    if(map==="tower")tower(c,200,6);
     schedules[map].forEach(([x,y],index)=>pine(c,x*16+8,y*16+11,index%3===0?1.14:1));
-    const lamps=map==="plaza"?[[6,7],[17,7],[10,12],[15,2]]:map==="lodge"?[[10,7],[21,7]]:map==="creek"?[[2,7],[16,7]]:map==="woods"?[[14,5],[12,13]]:[[11,3],[20,9],[4,8]];
+    const lamps=map==="plaza"?[[6,7],[17,7],[10,12],[15,2]]:map==="lodge"?[[10,7],[21,7]]:map==="creek"?[[2,7],[16,7]]:map==="woods"?[[14,5],[12,13]]:map==="post"?[[11,3],[20,9],[4,8]]:[];
     lamps.forEach(([x,y])=>lamp(c,x*16+8,y*16+9));
     if(map==="creek"){present(c,262,145,"#ad526c");present(c,277,150,"#68796f");}
     if(map==="post"){
@@ -306,6 +438,11 @@ const Art = (() => {
     if(flags.has("bell")) object(c,"bell",x-12,y-24);
     if(flags.has("lights")) object(c,"lights",x+10,y-35);
     if(flags.has("star")) object(c,"star",x,y-68);
+    if(flags.has("wishStamp")){
+      box(c,x+12,y-28,1,5,"#ffdc8b");
+      box(c,x+10,y-24,6,8,"#ae4959");
+      box(c,x+11,y-22,4,1,"#ffe8ad");box(c,x+11,y-20,3,1,"#ffe8ad");
+    }
     if(flags.has("lit")){
       for(let i=0;i<8;i++){
         const at=(i*47+Math.floor(t/260)*11)%77;
@@ -313,5 +450,5 @@ const Art = (() => {
       }
     }
   }
-  return { ground,person,object,christmas,box };
+  return { ground,person,object,christmas,festival,box };
 })();

@@ -5,13 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111f30">
   <title>奶蛙与雪镇星灯</title>
-  <link rel="stylesheet" href="town.css">
-  <script defer src="world.js"></script>
-  <script defer src="town.js"></script>
+  <meta name="description" content="点亮圣诞树，和奶羊等伙伴逛元旦市集，一起敲响新年钟。">
+  <link rel="stylesheet" href="town.css?v=dualdan">
+  <script defer src="world.js?v=dualdan"></script>
+  <script defer src="newyear.js?v=dualdan"></script>
+  <script defer src="town.js?v=dualdan"></script>
 </head>
 <body>
   <header class="mast shell">
-    <div class="identity"><span class="logomark" aria-hidden="true">✦</span><div><span class="wordmark">奶蛙与雪镇星灯</span><span class="submark">圣诞像素寻宝</span></div></div>
+    <div class="identity"><span class="logomark" aria-hidden="true">✦</span><div><span class="wordmark">奶蛙与雪镇星灯</span><span class="submark">圣诞 × 元旦像素寻宝</span></div></div>
     <div class="header-actions">
       <button id="sound" aria-pressed="false">♫ <span>音效关</span></button>
       <button id="help">玩法</button>
@@ -21,7 +23,7 @@
     <div class="layout">
       <section class="main-panel" aria-label="雪镇探索">
         <div class="screen-heading">
-          <h1 id="location">雪镇广场</h1>
+          <div class="location-heading"><h1 id="location">雪镇广场</h1><span id="chapter" class="chapter">圣诞篇</span></div>
           <span class="screen-location" id="exits">雪夜</span>
         </div>
         <div class="screen">
@@ -30,7 +32,7 @@
             <span class="star-rule" aria-hidden="true">✦</span>
             <p class="intro-note">平安夜 · 雪镇</p>
             <h2>奶蛙与<br>雪镇星灯</h2>
-            <p>风吹灭了广场的灯。<br>去找失散的挂饰，和伙伴一起把星灯点亮。</p>
+            <p>和伙伴找回圣诞挂饰，点亮雪镇。<br>再去元旦市集，准备新年钟声。</p>
             <button id="start" class="action">开始冒险 <span aria-hidden="true">→</span></button>
           </div>
           <div class="story" id="story" hidden>
@@ -52,12 +54,17 @@
         <div class="trail"><p id="feedback" class="feedback" role="status" aria-live="polite"></p><ul id="pocket" class="pocket" aria-label="捡到的物品"></ul></div>
       </section>
       <aside class="quest-panel" aria-label="旅程进度">
-        <section class="quest-board">
+        <section class="quest-board" id="christmas-board">
           <div class="panel-title"><h2>圣诞树清单</h2><span id="progress" class="progress">0 / 4</span></div>
           <p class="quest-lead" id="lead">沿着雪路找找伙伴的脚印。</p>
           <ol class="quests" id="quests"></ol>
         </section>
         <section class="party-board"><div class="panel-title"><h2>同行伙伴</h2><span id="party-count" class="progress">0 / 4</span></div><ul class="party" id="party"></ul></section>
+        <section class="quest-board festival-board" id="festival-board" hidden>
+          <div class="panel-title"><h2>元旦迎新清单</h2><span id="festival-count" class="progress">0 / 4</span></div>
+          <p class="quest-lead" id="festival-route">去元旦市集。</p>
+          <ol class="quests" id="festival-quests"></ol>
+        </section>
       </aside>
     </div>
   </main>
